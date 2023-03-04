@@ -66,3 +66,67 @@ TEST(LruCache, FindsEveryItemAfterReordering) {
   EXPECT_EQ(cache.get("c"), 3);
   EXPECT_EQ(cache.size(), 3u);
 }
+
+TEST(LruCache, EvictsTheLeastRecentlyUsedItem) {
+  LruCache<std::string, int> cache(2);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  EXPECT_EQ(cache.get("a"), 1);  // now b is the oldest
+  cache.put("c", 3);
+  EXPECT_EQ(cache.get("b"), std::nullopt);
+  EXPECT_EQ(cache.get("a"), 1);
+  EXPECT_EQ(cache.get("c"), 3);
+  EXPECT_EQ(cache.size(), 2u);
+}
+
+TEST(LruCache, UpdatingAKeyCountsAsUsingIt) {
+  LruCache<std::string, int> cache(2);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  cache.put("a", 10);  // now b is the oldest
+  cache.put("c", 3);
+  EXPECT_EQ(cache.get("b"), std::nullopt);
+  EXPECT_EQ(cache.get("a"), 10);
+}
+
+TEST(LruCache, UpdatingAKeyInAFullCacheRemovesNothing) {
+  LruCache<std::string, int> cache(2);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  cache.put("a", 10);
+  EXPECT_EQ(cache.size(), 2u);
+  EXPECT_EQ(cache.get("a"), 10);
+  EXPECT_EQ(cache.get("b"), 2);
+}
+
+TEST(LruCache, GettingAMissingKeyDoesNotChangeTheOrder) {
+  LruCache<std::string, int> cache(2);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  EXPECT_EQ(cache.get("missing"), std::nullopt);
+  EXPECT_EQ(cache.size(), 2u);
+  cache.put("c", 3);  // a is still the oldest
+  EXPECT_EQ(cache.get("a"), std::nullopt);
+  EXPECT_EQ(cache.get("b"), 2);
+}
+
+TEST(LruCache, WorksWithACapacityOfOne) {
+  LruCache<std::string, int> cache(1);
+  cache.put("a", 1);
+  cache.put("a", 10);
+  EXPECT_EQ(cache.get("a"), 10);
+  cache.put("b", 2);
+  EXPECT_EQ(cache.get("a"), std::nullopt);
+  EXPECT_EQ(cache.get("b"), 2);
+  EXPECT_EQ(cache.size(), 1u);
+}
+
+TEST(LruCache, AnEvictedKeyCanBeAddedAgain) {
+  LruCache<std::string, int> cache(1);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  cache.put("a", 3);
+  EXPECT_EQ(cache.get("a"), 3);
+  EXPECT_EQ(cache.get("b"), std::nullopt);
+  EXPECT_EQ(cache.size(), 1u);
+}

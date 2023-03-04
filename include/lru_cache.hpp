@@ -43,7 +43,8 @@ class LruCache {
   }
 
   // Adds the item, or replaces the value if the key is already there. Either
-  // way it becomes the most recently used item.
+  // way it becomes the most recently used item. Adding to a full cache removes
+  // the least recently used item.
   void put(const K& key, V value) {
     const auto found = index_.find(key);
     if (found != index_.end()) {
@@ -51,6 +52,7 @@ class LruCache {
       move_to_front(found->second);
       return;
     }
+    if (items_.size() == capacity_) remove_oldest();
     items_.emplace_front(key, std::move(value));
     index_.emplace(key, items_.begin());
   }
@@ -64,6 +66,12 @@ class LruCache {
   // valid, so the map needs no change.
   void move_to_front(typename Items::iterator item) {
     items_.splice(items_.begin(), items_, item);
+  }
+
+  void remove_oldest() {
+    // The map goes first, because the key it needs is stored in the list.
+    index_.erase(items_.back().first);
+    items_.pop_back();
   }
 
   std::size_t capacity_;
