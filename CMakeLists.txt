@@ -24,7 +24,7 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 find_package(Threads REQUIRED)
-add_executable(tests tests/smoke_test.cpp)
+add_executable(tests tests/lru_cache_test.cpp)
 target_include_directories(tests PRIVATE include)
 target_link_libraries(tests PRIVATE GTest::gtest_main Threads::Threads)
 include(GoogleTest)
