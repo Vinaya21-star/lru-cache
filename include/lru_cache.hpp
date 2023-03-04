@@ -33,18 +33,22 @@ class LruCache {
   LruCache(LruCache&&) = delete;
   LruCache& operator=(LruCache&&) = delete;
 
-  // Returns a copy, because a reference could outlive the item it points to.
+  // Returns the value and marks the item as recently used. It is a copy,
+  // because a reference could outlive the item it points to.
   std::optional<V> get(const K& key) {
     const auto found = index_.find(key);
     if (found == index_.end()) return std::nullopt;
+    move_to_front(found->second);
     return found->second->second;
   }
 
-  // Adds the item, or replaces the value if the key is already there.
+  // Adds the item, or replaces the value if the key is already there. Either
+  // way it becomes the most recently used item.
   void put(const K& key, V value) {
     const auto found = index_.find(key);
     if (found != index_.end()) {
       found->second->second = std::move(value);
+      move_to_front(found->second);
       return;
     }
     items_.emplace_front(key, std::move(value));
@@ -55,6 +59,12 @@ class LruCache {
 
  private:
   using Items = std::list<std::pair<K, V>>;
+
+  // Relinks the item's list node without copying it. Iterators to it stay
+  // valid, so the map needs no change.
+  void move_to_front(typename Items::iterator item) {
+    items_.splice(items_.begin(), items_, item);
+  }
 
   std::size_t capacity_;
   Items items_;  // front = most recent

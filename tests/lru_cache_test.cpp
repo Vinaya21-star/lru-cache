@@ -49,3 +49,20 @@ TEST(LruCache, CannotBeCopiedOrMoved) {
   EXPECT_FALSE(std::is_move_constructible_v<Cache>);
   EXPECT_FALSE(std::is_move_assignable_v<Cache>);
 }
+
+// The order itself can't be seen until items are evicted. This checks that the
+// map still finds every item after the list has been reordered.
+TEST(LruCache, FindsEveryItemAfterReordering) {
+  LruCache<std::string, int> cache(3);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  cache.put("c", 3);
+  EXPECT_EQ(cache.get("a"), 1);   // from the back
+  EXPECT_EQ(cache.get("a"), 1);   // already at the front
+  EXPECT_EQ(cache.get("c"), 3);   // from the middle
+  cache.put("b", 20);             // an update moves the item too
+  EXPECT_EQ(cache.get("a"), 1);
+  EXPECT_EQ(cache.get("b"), 20);
+  EXPECT_EQ(cache.get("c"), 3);
+  EXPECT_EQ(cache.size(), 3u);
+}
