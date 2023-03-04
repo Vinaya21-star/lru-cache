@@ -23,6 +23,16 @@ class LruCache {
     }
   }
 
+  // The default copy would copy the map's iterators, which would still point
+  // into the original's list. A correct copy has to rebuild the map, and
+  // nothing here needs one. Moving is deleted too: the iterators would survive
+  // it, but the standard leaves the contents of the moved-from list and map
+  // unspecified, so the old cache could no longer be trusted.
+  LruCache(const LruCache&) = delete;
+  LruCache& operator=(const LruCache&) = delete;
+  LruCache(LruCache&&) = delete;
+  LruCache& operator=(LruCache&&) = delete;
+
   // Returns a copy, because a reference could outlive the item it points to.
   std::optional<V> get(const K& key) {
     const auto found = index_.find(key);
