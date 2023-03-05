@@ -183,3 +183,35 @@ TEST(LruCache, AFailedPutChangesNothing) {
     EXPECT_EQ(cache.get(FragileKey(4)), 40);
   }
 }
+
+TEST(LruCache, EraseRemovesOnlyThatKey) {
+  LruCache<std::string, int> cache(3);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  cache.put("c", 3);
+  EXPECT_TRUE(cache.erase("b"));
+  EXPECT_EQ(cache.size(), 2u);
+  EXPECT_EQ(cache.get("a"), 1);
+  EXPECT_EQ(cache.get("b"), std::nullopt);
+  EXPECT_EQ(cache.get("c"), 3);
+}
+
+TEST(LruCache, ErasingAMissingKeyReturnsFalse) {
+  LruCache<std::string, int> cache(2);
+  cache.put("a", 1);
+  EXPECT_FALSE(cache.erase("b"));
+  EXPECT_TRUE(cache.erase("a"));
+  EXPECT_FALSE(cache.erase("a"));
+  EXPECT_EQ(cache.size(), 0u);
+}
+
+TEST(LruCache, EraseMakesRoomSoTheNextPutEvictsNothing) {
+  LruCache<std::string, int> cache(2);
+  cache.put("a", 1);
+  cache.put("b", 2);
+  cache.erase("b");
+  cache.put("b", 20);  // also adds back a key that was erased
+  EXPECT_EQ(cache.size(), 2u);
+  EXPECT_EQ(cache.get("a"), 1);
+  EXPECT_EQ(cache.get("b"), 20);
+}

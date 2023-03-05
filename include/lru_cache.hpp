@@ -71,6 +71,15 @@ class LruCache {
     if (items_.size() > capacity_) remove_oldest();
   }
 
+  // Returns whether the key was there.
+  bool erase(const K& key) {
+    const auto found = index_.find(key);
+    if (found == index_.end()) return false;
+    items_.erase(found->second);
+    index_.erase(found);
+    return true;
+  }
+
   std::size_t size() const { return index_.size(); }
 
  private:
