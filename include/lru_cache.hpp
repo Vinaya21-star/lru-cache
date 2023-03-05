@@ -45,6 +45,9 @@ class LruCache {
   // Adds the item, or replaces the value if the key is already there. Either
   // way it becomes the most recently used item. Adding to a full cache removes
   // the least recently used item.
+  //
+  // If adding an item throws, for example because memory runs out, the cache is
+  // unchanged. The hash and == of K must not throw.
   void put(const K& key, V value) {
     const auto found = index_.find(key);
     if (found != index_.end()) {
@@ -52,9 +55,20 @@ class LruCache {
       move_to_front(found->second);
       return;
     }
-    if (items_.size() == capacity_) remove_oldest();
-    items_.emplace_front(key, std::move(value));
-    index_.emplace(key, items_.begin());
+
+    // Everything that can fail happens before items_ changes. If the map can't
+    // take the new entry, `added` is thrown away and the list never saw it.
+    Items added;
+    added.emplace_front(key, std::move(value));
+    index_.emplace(key, added.begin());
+
+    // Splicing only relinks the node, so it can't fail, and the iterator in the
+    // map now points into items_.
+    items_.splice(items_.begin(), added);
+
+    // Evicting last means a failed put doesn't cost an old item. The price is
+    // holding one item over capacity for a moment.
+    if (items_.size() > capacity_) remove_oldest();
   }
 
   std::size_t size() const { return index_.size(); }

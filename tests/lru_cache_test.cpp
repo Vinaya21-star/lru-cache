@@ -2,10 +2,38 @@
 
 #include <gtest/gtest.h>
 
+#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+
+namespace {
+
+// A key whose copy constructor can be told to fail, standing in for running
+// out of memory at that point.
+struct FragileKey {
+  explicit FragileKey(int number) : id(number) {}
+  FragileKey(const FragileKey& other) : id(other.id) {
+    if (copies_until_failure > 0 && --copies_until_failure == 0) {
+      throw std::runtime_error("copy failed");
+    }
+  }
+  FragileKey& operator=(const FragileKey&) = default;
+  bool operator==(const FragileKey&) const = default;
+
+  int id;
+  static inline int copies_until_failure = 0;  // 0 = never fail
+};
+
+}  // namespace
+
+template <>
+struct std::hash<FragileKey> {
+  std::size_t operator()(const FragileKey& key) const noexcept {
+    return std::hash<int>{}(key.id);
+  }
+};
 
 TEST(LruCache, RejectsZeroCapacity) {
   EXPECT_THROW((LruCache<int, int>(0)), std::invalid_argument);
@@ -129,4 +157,29 @@ TEST(LruCache, AnEvictedKeyCanBeAddedAgain) {
   EXPECT_EQ(cache.get("a"), 3);
   EXPECT_EQ(cache.get("b"), std::nullopt);
   EXPECT_EQ(cache.size(), 1u);
+}
+
+// put copies the key twice: once for the list, then once for the map.
+TEST(LruCache, AFailedPutChangesNothing) {
+  for (int failing_copy : {1, 2}) {
+    SCOPED_TRACE(failing_copy);
+    LruCache<FragileKey, int> cache(2);
+    cache.put(FragileKey(1), 10);
+    cache.put(FragileKey(2), 20);
+
+    FragileKey::copies_until_failure = failing_copy;
+    EXPECT_THROW(cache.put(FragileKey(3), 30), std::runtime_error);
+
+    EXPECT_EQ(cache.size(), 2u);
+    EXPECT_EQ(cache.get(FragileKey(3)), std::nullopt);
+    EXPECT_EQ(cache.get(FragileKey(2)), 20);
+    EXPECT_EQ(cache.get(FragileKey(1)), 10);
+
+    // Evicting everything would expose a list item that the map doesn't know.
+    cache.put(FragileKey(3), 30);
+    cache.put(FragileKey(4), 40);
+    EXPECT_EQ(cache.size(), 2u);
+    EXPECT_EQ(cache.get(FragileKey(3)), 30);
+    EXPECT_EQ(cache.get(FragileKey(4)), 40);
+  }
 }
