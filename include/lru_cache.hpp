@@ -37,7 +37,11 @@ class LruCache {
   // because a reference could outlive the item it points to.
   std::optional<V> get(const K& key) {
     const auto found = index_.find(key);
-    if (found == index_.end()) return std::nullopt;
+    if (found == index_.end()) {
+      ++misses_;
+      return std::nullopt;
+    }
+    ++hits_;
     move_to_front(found->second);
     return found->second->second;
   }
@@ -82,6 +86,10 @@ class LruCache {
 
   std::size_t size() const { return index_.size(); }
 
+  // How many calls to get found their key, and how many didn't.
+  std::size_t hits() const { return hits_; }
+  std::size_t misses() const { return misses_; }
+
  private:
   using Items = std::list<std::pair<K, V>>;
 
@@ -100,4 +108,6 @@ class LruCache {
   std::size_t capacity_;
   Items items_;  // front = most recent
   std::unordered_map<K, typename Items::iterator> index_;
+  std::size_t hits_ = 0;
+  std::size_t misses_ = 0;
 };

@@ -215,3 +215,27 @@ TEST(LruCache, EraseMakesRoomSoTheNextPutEvictsNothing) {
   EXPECT_EQ(cache.get("a"), 1);
   EXPECT_EQ(cache.get("b"), 20);
 }
+
+TEST(LruCache, CountsHitsAndMisses) {
+  LruCache<std::string, int> cache(1);
+  EXPECT_EQ(cache.hits(), 0u);
+  EXPECT_EQ(cache.misses(), 0u);
+  cache.get("a");  // miss: never added
+  cache.put("a", 1);
+  cache.get("a");  // hit
+  cache.get("a");  // hit
+  cache.put("b", 2);
+  cache.get("a");  // miss: evicted
+  EXPECT_EQ(cache.hits(), 2u);
+  EXPECT_EQ(cache.misses(), 2u);
+}
+
+TEST(LruCache, OnlyGetIsCounted) {
+  LruCache<std::string, int> cache(2);
+  cache.put("a", 1);
+  cache.put("a", 2);
+  cache.erase("a");
+  cache.erase("a");
+  EXPECT_EQ(cache.hits(), 0u);
+  EXPECT_EQ(cache.misses(), 0u);
+}
