@@ -26,7 +26,8 @@ enable_testing()
 find_package(Threads REQUIRED)
 add_executable(tests
   tests/lru_cache_test.cpp
-  tests/random_operations_test.cpp)
+  tests/random_operations_test.cpp
+  tests/thread_safe_lru_cache_test.cpp)
 target_include_directories(tests PRIVATE include)
 target_link_libraries(tests PRIVATE GTest::gtest_main Threads::Threads)
 include(GoogleTest)
