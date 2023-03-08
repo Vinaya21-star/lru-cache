@@ -32,3 +32,7 @@ target_include_directories(tests PRIVATE include)
 target_link_libraries(tests PRIVATE GTest::gtest_main Threads::Threads)
 include(GoogleTest)
 gtest_discover_tests(tests)
+
+add_executable(benchmark bench/benchmark.cpp)
+target_include_directories(benchmark PRIVATE include)
+target_link_libraries(benchmark PRIVATE Threads::Threads)
